@@ -1,0 +1,26 @@
+[deps]
+CSV = "336ed68f-0bac-5ca0-87d4-7b16caf5d00b"
+ConcurrentSim = "6ed1e86c-fcaf-46a9-97e0-2b26a2cdb499"
+DifferentialEquations = "0c46a032-eb83-5123-abaf-570d42b7fbaa"
+Distributions = "31c24e10-a181-5473-b8eb-7969acd0382f"
+FileIO = "5789e2e9-d7fb-5bc7-8068-2c6fae9b9549"
+GenerativeModelProtocols = "a0057f27-f638-4fe0-93cd-51391adb8eb4"
+Graphs = "86223c79-3864-5bf0-83f7-82e725a168b6"
+HDF5 = "f67ccb44-e63f-5c2f-98bd-6dc0ccc4ba2f"
+KernelDensity = "5ab0869b-81aa-558d-bb23-cbf5423bbe9b"
+LaTeXStrings = "b964fa9f-0449-5b57-a5c2-d3ea65f4040f"
+Lux = "b2108857-7c20-44ae-9111-449ecde12c47"
+Measures = "442fdcdd-2543-5da2-b0f3-8c86c306513e"
+Optimisers = "3bd65402-5787-11e9-1adc-39752487f4e2"
+Plots = "91a5bcdd-55d7-5caf-9e0b-520d859cae80"
+QuantumSavory = "2de2e421-972c-4cb5-a0c3-999c85908079"
+Reactant = "3c362404-f566-11ee-1572-e11a4b42c853"
+ResumableFunctions = "c5292f4c-5179-55e1-98c5-05642aab7184"
+StatsBase = "2913bbd2-ae8a-5f71-8c99-4fb6c76f3a91"
+
+[sources]
+QuantumSavory = {url = "https://github.com/JoseRodriguezRomero/QuantumSavory.jl", rev = "f1d93a81d63593f81d19852f826ac3ba2df78377"}
+GenerativeModelProtocols = {url = "https://github.com/JoseRodriguezRomero/GenerativeModelProtocols.jl", rev = "c2a52c6bf114fedce584ad8f757961efe78c187b"}
+
+[compat]
+julia = "1.12"
