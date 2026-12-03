@@ -1,5 +1,6 @@
 # Parse scripts without installing the simulation/training stack or running jobs.
-for (root, _, files) in walkdir(@__DIR__)
+for (root, dirs, files) in walkdir(@__DIR__)
+    filter!(name -> name != "external", dirs)
     for file in files
         endswith(file, ".jl") || continue
         path = joinpath(root, file)

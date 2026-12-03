@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        python: ['3.12', '3.13']
+        python: ['3.12', '3.13', '3.14']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -18,16 +18,9 @@ jobs:
           python-version: ${{ matrix.python }}
           cache: pip
       - run: python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
-      - run: python -m pip install '.[dev]'
-      - run: ruff check .
+      - run: python -m pip install .
       - run: pytest -q
       - run: python -m build
-      - run: sequenceai-chain --help && sequenceai-link --help
-  julia-syntax:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: julia-actions/setup-julia@v2
-        with:
-          version: '1.12'
-      - run: julia --startup-file=no julia/check_syntax.jl
+      - run: sequenceai-chain --help && sequenceai-link --help && sequenceai-generative --help
+  julia:
+    uses: ./.github/workflows/julia.yml

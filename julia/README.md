@@ -4,10 +4,10 @@ These scripts originate from `surrogate2/SurrogateModels`. QuantumSavory generat
 reference simulation data; GenerativeModelProtocols.jl trains generative surrogates
 using Lux. Python/PyTorch is not required for this workflow.
 
-Use Julia 1.12 or later. From the repository root:
+Use Julia 1.13. From the repository root:
 
 ```bash
-julia --project=julia -e 'using Pkg; Pkg.instantiate()'
+julia +1.13 --project=julia julia/setup.jl
 julia --project=julia --threads=4 julia/run_simulations/RunSimulations.jl
 julia --project=julia julia/train_surrogates/qsavory/train_surrogates.jl
 julia --project=julia julia/train_surrogates/qsavory/test_surrogates.jl
@@ -30,8 +30,8 @@ Check schema compatibility before exchanging datasets.
 The `test_surrogates.jl` scripts are research evaluation/plotting programs that
 require datasets and trained models, rather than automated unit tests.
 
-`Project.toml` pins the original QuantumSavory fork and GenerativeModelProtocols
-revision because the scripts rely on their protocol serialization extensions.
+`Project.toml` uses the QuantumSavory fork and GenerativeModelProtocols GitHub
+repositories. Setup updates both to their current default branches.
 The upstream packages, their source histories, and their licenses remain in their
 own repositories. Generated datasets, models, plots, and local manifests should
 not be committed by default.
@@ -41,3 +41,20 @@ To check Julia syntax without installing the dependency stack:
 ```bash
 julia --startup-file=no julia/check_syntax.jl
 ```
+
+## GitHub Actions
+
+CI installs Julia 1.13 on Ubuntu, runs `julia/setup.jl` to fetch the SurrogateModels source dependency and
+instantiate and precompile this environment, and imports every declared dependency using
+`julia --project=julia julia/check_installation.jl`. Julia packages and artifacts
+are cached between runs. The same checks must pass before a tagged GitHub release
+is published. Research simulations and long training jobs are not started by CI.
+
+## SurrogateModels source dependency
+
+Setup downloads `https://github.com/JoseRodriguezRomero/SurrogateModels` to
+`julia/external/SurrogateModels`, using its latest default-branch commit. Rerunning
+setup fetches and updates this checkout; local changes cause setup to stop rather
+than overwrite them. Git is required. This repository contains research scripts rather than a Julia package,
+so it is fetched as source instead of added to `[deps]`. Setup does not run its
+simulations or training programs. The downloaded source is ignored by Git.

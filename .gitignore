@@ -3,7 +3,6 @@ __pycache__/
 *.py[cod]
 .venv/
 .pytest_cache/
-.ruff_cache/
 *.egg-info/
 build/
 dist/
@@ -25,3 +24,5 @@ tuning/
 julia/Manifest.toml
 julia/qsavory_data/
 julia/sequence_data/
+
+julia/external/

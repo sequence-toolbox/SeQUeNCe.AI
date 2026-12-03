@@ -21,8 +21,9 @@ that package directly and commands use `python -m sequenceai.<module>`.
 
 Excluded: generated simulation datasets, logs, caches, editor files, large generated
 plots, and copies of the external QuantumSavory/GenerativeModelProtocols source
-repositories. GenerativeModelProtocols.py is a generic Python-to-Julia wrapper
-and is not imported by these experiments; install it separately if needed.
+repositories. GenerativeModelProtocols.py is installed as a mandatory GitHub dependency tracking
+the latest default branch. It provides
+the Python bridge to GenerativeModelProtocols.jl through juliacall.
 
 The SeQUeNCe integration uses simulator APIs present in the local SeQUeNCe checkout
 at `d5f6592c7c2d09040ad79dcfd711b8a12046f6ed` (version 1.3.1). Simulator integration
@@ -30,3 +31,6 @@ must be checked when upgrading that dependency.
 
 No new license has been assigned to the migrated research code. Add the appropriate
 project license after confirming the owners' licensing requirements.
+
+The Julia commit IDs above record migration provenance only. Current setup uses
+the latest default branches for all GitHub dependencies rather than those commits.
