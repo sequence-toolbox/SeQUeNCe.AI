@@ -34,3 +34,11 @@ project license after confirming the owners' licensing requirements.
 
 The Julia commit IDs above record migration provenance only. Current setup uses
 the latest default branches for all GitHub dependencies rather than those commits.
+
+The copied Julia training/evaluation scripts were subsequently replaced by the
+Python API workflow in `sequenceai/generative_surrogate.py`. Only backend setup,
+installation checks, and QuantumSavory simulation scripts remain under `julia/`.
+
+All remaining local `.jl` files were subsequently removed. Python backend setup
+now manages installation, import checks, and execution of external simulation
+scripts. `julia/` retains only environment metadata and documentation.

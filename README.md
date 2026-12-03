@@ -17,7 +17,7 @@ training dependencies belong here and do not become SeQUeNCe dependencies.
 | Workflow | Simulation | Training | Location |
 | --- | --- | --- | --- |
 | Python | SeQUeNCe | PyTorch link MDN and chain Transformer MDN | `sequenceai/` |
-| Julia | QuantumSavory or exported SeQUeNCe data | GenerativeModelProtocols.jl | `julia/` |
+| Python API with Julia backend | QuantumSavory or exported SeQUeNCe data | GenerativeModelProtocols.py | `sequenceai/generative_surrogate.py` |
 
 ## Python quick start
 
@@ -61,21 +61,32 @@ See [recorded benchmarks](docs/benchmarks.md), [data conventions](docs/data.md),
 and [migration notes](docs/migration.md). Benchmark figures record the original
 experiments and are not performance guarantees on other hardware.
 
-## Julia workflow
+## Generative models through the Python API
 
 The Python-to-Julia bridge, GenerativeModelProtocols.py, is installed automatically
-from GitHub as a Python dependency. Julia runtime and package setup remain separate. Run `julia +1.13 --project=julia julia/setup.jl` to install the Julia packages
+from GitHub as a Python dependency. Julia runtime and package setup remain separate. Run `python -m sequenceai.setup_backend install` to install the Julia packages
 and fetch the external SurrogateModels scripts. See [Julia setup](julia/README.md).
 The QuantumSavory and GenerativeModelProtocols packages remain external dependencies,
 updated from their latest GitHub default branches during Julia setup.
 
+Train, sample, and evaluate using Python:
+
+```bash
+python -m sequenceai.generative_surrogate --help
+```
+
+See [Python generative workflows](docs/generative-surrogates.md) for examples.
+The copied Julia training/evaluation scripts have been replaced by this Python
+workflow; Julia remains the backend and supports QuantumSavory data generation.
+
+
 ## CI and releases
 
-GitHub Actions runs Python checks on 3.12, 3.13, and 3.14: CPU model tests,
+GitHub Actions runs Python checks on 3.14: CPU model tests,
 checkpoint inference, package builds, and command-line smoke checks. A separate
-Julia job installs Julia 1.13, resolves and precompiles its dependencies, parses
-the scripts, and checks that every declared dependency can be imported. Full
-simulation and training runs are not part of CI.
+Julia job installs Julia 1.13, resolves and precompiles its dependencies, checks that every declared dependency can be imported. It also
+trains, saves, reloads, and samples a small model through the Python bridge. Full
+research simulations and long training runs are not part of CI.
 
 Pushing a version tag such as `v0.1.0` requires the Julia checks to pass, runs the Python checks, and builds a wheel and
 source archive, then attaches them to a GitHub release. The tag must match the

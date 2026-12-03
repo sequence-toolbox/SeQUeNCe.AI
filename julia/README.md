@@ -1,60 +1,39 @@
-# Julia surrogate experiments
+# Julia backend environment
 
-These scripts originate from `surrogate2/SurrogateModels`. QuantumSavory generates
-reference simulation data; GenerativeModelProtocols.jl trains generative surrogates
-using Lux. Python/PyTorch is not required for this workflow.
+Users train and evaluate models through the Python API. See
+[Python generative workflows](../docs/generative-surrogates.md).
 
-Use Julia 1.13. From the repository root:
-
-```bash
-julia +1.13 --project=julia julia/setup.jl
-julia --project=julia --threads=4 julia/run_simulations/RunSimulations.jl
-julia --project=julia julia/train_surrogates/qsavory/train_surrogates.jl
-julia --project=julia julia/train_surrogates/qsavory/test_surrogates.jl
-```
-
-The simulation writes `julia/qsavory_data/reference_data/F_*/sample_*.h5`.
-Defaults generate 350 samples for each fidelity, with 1,000 simulated seconds per
-sample; inspect the parameters before running. Training can run for thousands of
-epochs and currently selects the Reactant device explicitly. Reactant support must
-be checked for the target platform. Change the device in the research scripts if
-needed.
-
-`train_surrogates/sequence/` trains from exported SeQUeNCe data in
-`julia/sequence_data/reference_data/`. It expects
-`linear_17_swap_prob=0.8.h5` and `linear_17_swap_prob=0.9.h5`. These files are not
-included. The exporter `sequenceai/hdf5.py` produces the legacy log
-schema; current Python chain training files use a different metadata layout.
-Check schema compatibility before exchanging datasets.
-
-The `test_surrogates.jl` scripts are research evaluation/plotting programs that
-require datasets and trained models, rather than automated unit tests.
-
-`Project.toml` uses the QuantumSavory fork and GenerativeModelProtocols GitHub
-repositories. Setup updates both to their current default branches.
-The upstream packages, their source histories, and their licenses remain in their
-own repositories. Generated datasets, models, plots, and local manifests should
-not be committed by default.
-
-To check Julia syntax without installing the dependency stack:
+Install Julia 1.13, then run setup from the repository root:
 
 ```bash
-julia --startup-file=no julia/check_syntax.jl
+python -m sequenceai.setup_backend install
 ```
+
+Setup installs the Julia package environment, including PythonCall for juliacall,
+and fetches the latest SurrogateModels reference scripts into
+`julia/external/SurrogateModels`. Git is required. The GitHub packages follow their
+latest default branches; existing source checkouts with local changes are preserved
+and cause setup to stop. Julia package versions are resolved into a local manifest.
+
+The copied Julia training and evaluation scripts were replaced by
+`sequenceai/generative_surrogate.py`, which calls GenerativeModelProtocols.py.
+
+## QuantumSavory data generation
+
+The Python command runs the simulation script from the external SurrogateModels
+checkout; no local Julia simulation source is maintained here:
+
+```bash
+python -m sequenceai.setup_backend simulate --threads 4
+```
+
+They write `qsavory_data/reference_data/F_*/sample_*.h5`. Defaults generate
+350 runs for each fidelity, each lasting 1,000 simulated seconds. These simulation
+scripts are not a Python simulation API; the Python workflow consumes their output.
 
 ## GitHub Actions
 
-CI installs Julia 1.13 on Ubuntu, runs `julia/setup.jl` to fetch the SurrogateModels source dependency and
-instantiate and precompile this environment, and imports every declared dependency using
-`julia --project=julia julia/check_installation.jl`. Julia packages and artifacts
-are cached between runs. The same checks must pass before a tagged GitHub release
-is published. Research simulations and long training jobs are not started by CI.
-
-## SurrogateModels source dependency
-
-Setup downloads `https://github.com/JoseRodriguezRomero/SurrogateModels` to
-`julia/external/SurrogateModels`, using its latest default-branch commit. Rerunning
-setup fetches and updates this checkout; local changes cause setup to stop rather
-than overwrite them. Git is required. This repository contains research scripts rather than a Julia package,
-so it is fetched as source instead of added to `[deps]`. Setup does not run its
-simulations or training programs. The downloaded source is ignored by Git.
+The shared backend job uses Python 3.14, installs Julia 1.13 and its dependencies,
+and checks imports. It then runs a real Python API
+integration test: one epoch of GMM training, HDF5 save/load, and sampling. The same
+job gates GitHub releases. Full research simulations and long training are excluded.

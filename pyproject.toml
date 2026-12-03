@@ -23,6 +23,7 @@ dependencies = [
 ]
 
 [project.scripts]
+sequenceai-backend = "sequenceai.setup_backend:main"
 sequenceai-generative = "sequenceai.generative_surrogate:main"
 sequenceai-chain = "sequenceai.train_surrogate_chain:main"
 sequenceai-link = "sequenceai.train_surrogate_link:main"

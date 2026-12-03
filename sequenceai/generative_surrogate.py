@@ -86,8 +86,10 @@ def create_model(backend, name: str, latent_layers: int = 1, components: int = 3
         return backend.default_generative_adversarial_network(2, 2, latent_layers)
     if name == 'gmm':
         return backend.default_gaussian_mixture_model(2, components)
-    backend.load_differential_equations_extension()
-    return backend.default_normalizing_flow(2)
+    if name == 'flow':
+        backend.load_differential_equations_extension()
+        return backend.default_normalizing_flow(2)
+    raise ValueError(f'Unknown model: {name}')
 
 
 def train(args):
@@ -116,7 +118,9 @@ def train(args):
 
 
 def sample(backend, model: Path, count: int):
-    protocol, metadata = backend.load(str(model))
+    protocol, metadata = backend.load(str(model), training_data=None)
+    if metadata.get('model') == 'flow':
+        backend.load_differential_equations_extension()
     samples = np.asarray(protocol(count), dtype=np.float64)
     if samples.shape != (2, count) or not np.isfinite(samples).all():
         raise ValueError('Backend returned invalid samples; expected finite (2, count) array')
@@ -166,7 +170,6 @@ def main():
         return
     reference = read_data(args.input, args.simulator) if args.command == 'evaluate' else None
     backend = load_backend(args.julia_project)
-    backend.load_differential_equations_extension()
     generated, metadata = sample(backend, args.model, args.sample_count)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     if args.command == 'predict':

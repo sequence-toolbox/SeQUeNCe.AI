@@ -19,18 +19,18 @@ jobs:
         with:
           version: '1.13'
       - uses: julia-actions/cache@v2
-      - name: Install Julia dependencies
-        run: julia --startup-file=no --project=julia julia/setup.jl
-      - name: Check Julia script syntax
-        run: julia --startup-file=no julia/check_syntax.jl
-      - name: Check dependency imports
-        run: julia --startup-file=no --project=julia julia/check_installation.jl
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
+          python-version: '3.14'
           cache: pip
+      - name: Select Python for the Julia bridge
+        run: echo "JULIA_PYTHONCALL_EXE=$(command -v python)" >> "$GITHUB_ENV"
       - name: Install Python project and bridge
         run: python -m pip install .
+      - name: Install Julia dependencies
+        run: python -m sequenceai.setup_backend install
+      - name: Check dependency imports
+        run: python -m sequenceai.setup_backend check
       - name: Test Python API against Julia backend
         env:
           SEQUENCEAI_TEST_JULIA: '1'
