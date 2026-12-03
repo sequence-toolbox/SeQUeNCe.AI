@@ -10,10 +10,10 @@ from sequence.utils.classical_delay import update_cchannel_delay
 from sequence.constants import SECOND, MILLISECOND, SINGLE_HERALDED, BELL_DIAGONAL_STATE_FORMALISM
 from sequence.resource_management.reservation_rule_registry import EP_AWAIT, EP_REQUEST, ES_A, ES_B, ES_B_END
 import sequence.utils.log as log
-from request_app import RequestAppTimeToServe
-from traffic import Traffic
-from utils import HDF5, set_type_and_formalism
-from single_heralded_surrogate import SINGLE_HERALDED_SURROGATE, SingleHeraldedASurrogate
+from .request_app import RequestAppTimeToServe
+from .traffic import Traffic
+from .utils import HDF5, set_type_and_formalism
+from .single_heralded_surrogate import SINGLE_HERALDED_SURROGATE, SingleHeraldedASurrogate
 
 set_type_and_formalism(SINGLE_HERALDED_SURROGATE, BELL_DIAGONAL_STATE_FORMALISM)
 

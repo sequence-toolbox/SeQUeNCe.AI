@@ -1,8 +1,9 @@
-"""Run main_link.py and main_chain.py over simulation parameter configurations."""
+"""Run sequenceai.main_link and sequenceai.main_chain over simulation parameter configurations."""
 
 import numpy as np
 import itertools
 import time
+import sys
 from datetime import timedelta
 from pathlib import Path
 from subprocess import PIPE, Popen
@@ -159,7 +160,7 @@ def run_tasks(tasks: list[list[str]], parallel: int, runtime_log: str):
 
 def main_link_training():
     """Define the parameter grid and run all link simulations."""
-    command = ["python", "main_link.py"]                               # 5400 in total
+    command = [sys.executable, "-m", "sequenceai.main_link"]                               # 5400 in total
     link_distance = list(range(1000, 20001, 2000))                     # 10 values
     memory_efficiency = np.linspace(0.5, 1.0, 6).round(2).tolist()     # 6 values
     detector_efficiency = np.linspace(0.9, 1, 6).round(2).tolist()     # 6 values
@@ -177,7 +178,7 @@ def main_link_training():
 
 def main_link_testing():
     """Define the parameter grid and run all link simulations."""
-    command = ["python", "main_link.py"]                                  # 80 in total
+    command = [sys.executable, "-m", "sequenceai.main_link"]                                  # 80 in total
     link_distance = list(range(2000, 20001, 4000))                        # 5 values
     memory_efficiency = np.linspace(0.55, 0.67, 2).round(2).tolist()      # 2 values
     detector_efficiency = np.linspace(0.91, 0.944, 2).round(2).tolist()   # 2 values
@@ -201,7 +202,7 @@ def main_chain(total_configurations: int, directory: str, seed: int):
         directory (str): Directory for simulation data and the runtime log.
         seed (int): NumPy random seed.
     """
-    command = ["python", "main_chain.py"]
+    command = [sys.executable, "-m", "sequenceai.main_chain"]
     parallel = 45
     Path(directory).mkdir(parents=True, exist_ok=True)
     runtime_log = str(Path(directory) / "runtime.log")
@@ -228,8 +229,8 @@ def main_chain_surrogate_vs_simulation():
         link_distances = (link_distance,) * (nodes - 1)
         configurations.append((link_distances, *parameters))
 
-    tasks = build_chain_task(["python", "main_chain.py", "-el"], configurations, directory)
-    tasks += build_chain_task(["python", "main_chain.py", "-s", "-el"], configurations, directory)
+    tasks = build_chain_task([sys.executable, "-m", "sequenceai.main_chain", "-el"], configurations, directory)
+    tasks += build_chain_task([sys.executable, "-m", "sequenceai.main_chain", "-s", "-el"], configurations, directory)
     print(f"Generated {len(configurations)} configurations and {len(tasks)} comparison task(s)")
     run_tasks(tasks, parallel=2, runtime_log=str(Path(directory) / "runtime.log"))
 

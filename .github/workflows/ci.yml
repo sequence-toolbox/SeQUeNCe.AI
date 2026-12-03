@@ -22,7 +22,7 @@ jobs:
       - run: ruff check .
       - run: pytest -q
       - run: python -m build
-      - run: sequence-ai-chain --help && sequence-ai-link --help
+      - run: sequenceai-chain --help && sequenceai-link --help
   julia-syntax:
     runs-on: ubuntu-latest
     steps:

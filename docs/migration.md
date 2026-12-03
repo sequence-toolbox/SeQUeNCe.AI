@@ -16,8 +16,8 @@ This repository starts a new history; the original projects are preserved.
 
 Included: Python simulation, training, tuning, evaluation, log conversion,
 configurations, benchmark figures, notebooks with outputs cleared, and the existing
-small chain checkpoint with metadata. Flat Python script names and paths are
-preserved to avoid breaking the original local imports and research commands.
+small chain checkpoint with metadata. All Python modules, including simulation, training, tuning, and scoring, live under `sequenceai/`; imports use
+that package directly and commands use `python -m sequenceai.<module>`.
 
 Excluded: generated simulation datasets, logs, caches, editor files, large generated
 plots, and copies of the external QuantumSavory/GenerativeModelProtocols source

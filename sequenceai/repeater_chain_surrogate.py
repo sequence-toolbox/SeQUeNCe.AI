@@ -6,7 +6,7 @@ import torch
 from pathlib import Path
 from typing import Callable
 import numpy as np
-from train_surrogate_chain import GLOBAL_FEATURE_NAMES, build_condition_sampler, load_model
+from .train_surrogate_chain import GLOBAL_FEATURE_NAMES, build_condition_sampler, load_model
 
 REPEATER_CHAIN_SURROGATE = "repeater_chain_surrogate"
 from sequence.constants import MILLISECOND

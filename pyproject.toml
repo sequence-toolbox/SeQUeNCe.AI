@@ -3,7 +3,7 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "sequence-ai"
+name = "sequenceai"
 version = "0.1.0"
 description = "AI surrogate models trained on quantum network simulation data"
 readme = "README.md"
@@ -16,11 +16,11 @@ notebooks = ["jupyterlab>=4", "matplotlib>=3.8"]
 dev = ["pytest>=8", "ruff>=0.9", "build>=1.2"]
 
 [project.scripts]
-sequence-ai-chain = "train_surrogate_chain:main"
-sequence-ai-link = "train_surrogate_link:main"
+sequenceai-chain = "sequenceai.train_surrogate_chain:main"
+sequenceai-link = "sequenceai.train_surrogate_link:main"
 
 [tool.setuptools]
-py-modules = ["train_surrogate_chain", "train_surrogate_link", "chain_metrics", "tune_surrogate_chain"]
+packages = ["sequenceai"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

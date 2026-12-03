@@ -23,7 +23,7 @@ needed.
 `train_surrogates/sequence/` trains from exported SeQUeNCe data in
 `julia/sequence_data/reference_data/`. It expects
 `linear_17_swap_prob=0.8.h5` and `linear_17_swap_prob=0.9.h5`. These files are not
-included. The exporter `hdf5.py` in the repository root produces the legacy log
+included. The exporter `sequenceai/hdf5.py` produces the legacy log
 schema; current Python chain training files use a different metadata layout.
 Check schema compatibility before exchanging datasets.
 

@@ -7,10 +7,10 @@ from sequence.utils.classical_delay import update_cchannel_delay
 from sequence.utils.config_generator_cli import generate_config
 from sequence.constants import MILLISECOND, SINGLE_HERALDED, BELL_DIAGONAL_STATE_FORMALISM
 from sequence.resource_management.reservation_rule_registry import EP_AWAIT, EP_REQUEST, ES_A, ES_B, ES_B_END
-from request_app import RequestAppTimeToServe
-from traffic import Traffic
-from utils import HDF5, build_linear_variable_length, set_type_and_formalism
-from repeater_chain_surrogate import REPEATER_CHAIN_SURROGATE, RepeaterChainASurrogate
+from .request_app import RequestAppTimeToServe
+from .traffic import Traffic
+from .utils import HDF5, build_linear_variable_length, set_type_and_formalism
+from .repeater_chain_surrogate import REPEATER_CHAIN_SURROGATE, RepeaterChainASurrogate
 
 
 

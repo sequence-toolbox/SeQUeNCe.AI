@@ -10,7 +10,7 @@ import numpy as np
 from scipy.spatial.distance import cdist, pdist
 from scipy.stats import ks_2samp, wasserstein_distance
 
-from train_surrogate_chain import (FIDELITY_PATH, GLOBAL_FEATURE_NAMES, LINK_DISTANCES_NAME, TIME_PATH,
+from .train_surrogate_chain import (FIDELITY_PATH, GLOBAL_FEATURE_NAMES, LINK_DISTANCES_NAME, TIME_PATH,
                                    USER_OPTIONAL_PATH)
 
 DEFAULT_SAMPLE_COUNT = 2000

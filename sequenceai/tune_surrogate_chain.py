@@ -1,6 +1,6 @@
 """Overnight hyperparameter sweep driver for the repeater-chain surrogate.
 
-Each trial shells out to ``train_surrogate_chain.py train`` with one set of overrides, then scores the
+Each trial shells out to ``python -m sequenceai.train_surrogate_chain train`` with one set of overrides, then scores the
 resulting model against every held-out testing condition. Results are appended to a CSV after each
 trial, so an interrupted sweep keeps everything it already finished and resumes where it stopped.
 
@@ -15,11 +15,11 @@ at the shared base epoch count; stage two re-runs only the promising ones for mu
 still improving when they stopped, which is the signal for what to promote.
 
 Examples:
-    python tune_surrogate_chain.py --list
-    python tune_surrogate_chain.py --dry-run
-    python tune_surrogate_chain.py                                  # stage one, screen everything
-    python tune_surrogate_chain.py --only combo_wide_deep wide_128 components_24 --epochs 800 --force
-    python tune_surrogate_chain.py --only base wide_128 --epoch-limit 5
+    python -m sequenceai.tune_surrogate_chain --list
+    python -m sequenceai.tune_surrogate_chain --dry-run
+    python -m sequenceai.tune_surrogate_chain                                  # stage one, screen everything
+    python -m sequenceai.tune_surrogate_chain --only combo_wide_deep wide_128 components_24 --epochs 800 --force
+    python -m sequenceai.tune_surrogate_chain --only base wide_128 --epoch-limit 5
 """
 
 from __future__ import annotations
@@ -37,8 +37,8 @@ from typing import Any
 import numpy as np
 import torch
 
-from chain_metrics import score_conditions
-from train_surrogate_chain import build_condition_sampler, load_model, resolve_device
+from .chain_metrics import score_conditions
+from .train_surrogate_chain import build_condition_sampler, load_model, resolve_device
 
 # Shared starting point. Keys are train_surrogate_chain.py flag names without the leading dashes.
 # Epochs are a screening length, chosen so every configuration below fits in one evening. Existing
@@ -162,7 +162,7 @@ def build_command(arguments: dict[str, Any], output: Path, inputs: list[Path], d
     Returns:
         list[str]: Argument vector for subprocess.run.
     """
-    command = [sys.executable, "train_surrogate_chain.py", "train",
+    command = [sys.executable, "-m", "sequenceai.train_surrogate_chain", "train",
                "--input", *[str(path) for path in inputs],
                "--output", str(output), "--device", device, "--seed", str(seed)]
     for flag, value in arguments.items():

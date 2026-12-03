@@ -6,8 +6,8 @@ import numpy as np
 import pytest
 import torch
 
-import train_surrogate_chain as chain
-import train_surrogate_link as link
+from sequenceai import train_surrogate_chain as chain
+from sequenceai import train_surrogate_link as link
 
 
 def test_link_training_step():
