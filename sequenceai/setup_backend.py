@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import shlex
 import subprocess
 import sys
 import tomllib
@@ -15,6 +16,7 @@ SURROGATE_MODELS_URL = 'https://github.com/JoseRodriguezRomero/SurrogateModels.g
 
 
 def run(command, **kwargs):
+    print(shlex.join(map(os.fspath, command)), flush=True)
     return subprocess.run(command, check=True, **kwargs)
 
 
@@ -50,7 +52,10 @@ def install(project: Path, julia: str, env: dict):
             f'Pkg.add([{", ".join(packages)}]); '
             'Pkg.update(["QuantumSavory", "GenerativeModelProtocols"]); '
             'Pkg.instantiate(); Pkg.precompile()')
-    run([julia, '--startup-file=no', f'--project={project}', '-e', code], env=env)
+    # Pkg.add/update/instantiate otherwise precompile automatically after each
+    # operation. Resolve everything first, then run the single explicit pass above.
+    install_env = dict(env, JULIA_PKG_PRECOMPILE_AUTO='0')
+    run([julia, '--startup-file=no', f'--project={project}', '-e', code], env=install_env)
 
 
 def main():

@@ -9,6 +9,7 @@ description = "AI surrogate models trained on quantum network simulation data"
 readme = "README.md"
 requires-python = ">=3.14,<3.15"
 dependencies = [
+    "jax",
     "numpy>=1.26",
     "h5py>=3.10",
     "torch>=2.5",
