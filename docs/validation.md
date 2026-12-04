@@ -30,7 +30,7 @@ The copied Julia training/evaluation scripts have been replaced by
 - Inference explicitly passes `training_data=None` to retain the saved normalization
   statistics when loading through the bridge API.
 - CLI help, Python syntax, workflow YAML, Julia script syntax, and package build
-  were checked. CI now runs the bridge integration check on Ubuntu/Python 3.12.
+  were checked. CI now runs the bridge integration check on Ubuntu/Python 3.14.
 
 The local integration check used existing dependencies. A fresh installation from
 all latest GitHub branches, GPU training, and the other four model families were

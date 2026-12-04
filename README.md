@@ -21,11 +21,22 @@ training dependencies belong here and do not become SeQUeNCe dependencies.
 
 ## Python quick start
 
-Use Python 3.12–3.14. From the repository root:
+Use Python 3.14. From the repository root:
 
 ```bash
-python3 -m venv .venv
+python -m venv .venv
 source .venv/bin/activate
+python -m pip install -e .
+sequenceai-chain --help
+sequenceai-link --help
+pytest -q
+```
+
+For Conda users, create and activate a Python 3.14 environment instead:
+
+```bash
+conda create -n sequenceai python=3.14 pip
+conda activate sequenceai
 python -m pip install -e .
 sequenceai-chain --help
 sequenceai-link --help
