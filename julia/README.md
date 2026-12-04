@@ -18,6 +18,10 @@ and cause setup to stop. Julia package versions are resolved into a local manife
 The copied Julia training and evaluation scripts were replaced by
 `sequenceai/generative_surrogate.py`, which calls GenerativeModelProtocols.py.
 
+QuantumSavory also imports the Python package `genqo`. It is a mandatory Python
+dependency of sequenceai because the backend uses the same Python interpreter
+as the application, selected by `JULIA_PYTHONCALL_EXE`.
+
 ## QuantumSavory data generation
 
 The Python command runs the simulation script from the external SurrogateModels

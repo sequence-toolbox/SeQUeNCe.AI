@@ -27,6 +27,8 @@ jobs:
         run: echo "JULIA_PYTHONCALL_EXE=$(command -v python)" >> "$GITHUB_ENV"
       - name: Install Python project and bridge
         run: python -m pip install .
+      - name: Check QuantumSavory Python dependency
+        run: python -c "import genqo"
       - name: Install Julia dependencies
         run: python -m sequenceai.setup_backend install
       - name: Check dependency imports
