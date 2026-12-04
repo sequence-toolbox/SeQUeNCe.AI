@@ -93,38 +93,9 @@ workflow; Julia remains the backend and supports QuantumSavory data generation.
 
 ## CI and releases
 
-GitHub Actions runs Python checks on 3.14: CPU model tests,
-checkpoint inference, package builds, and command-line smoke checks. A separate
-Julia job installs Julia 1.13, resolves and precompiles its dependencies, checks that every declared dependency can be imported. It also
-trains, saves, reloads, and samples a small model through the Python bridge. Full
-research simulations and long training runs are not part of CI.
+GitHub Actions tests Python 3.14, builds the package, and checks the Julia 1.13
+backend through a small training, save/load, and sampling test. Full research runs
+are excluded.
 
-Pushing a version tag such as `v0.1.0` requires the Julia checks to pass, runs the Python checks, and builds a wheel and
-source archive, then attaches them to a GitHub release. The tag must match the
-version in `pyproject.toml`. No PyPI credentials are needed; this workflow does not
-publish to PyPI or deploy a hosted service.
-
-To upload this local repository, create an empty GitHub repository, then:
-
-```bash
-git init -b main
-git add .
-git commit -m "Initialize sequenceai surrogate workflows"
-git remote add origin git@github.com:OWNER/sequenceai.git
-git push -u origin main
-```
-
-For a release after the first push:
-
-```bash
-git tag v0.1.0
-git push origin v0.1.0
-```
-
-To refresh the Python bridge to the latest GitHub code in an existing environment:
-
-```bash
-python -m pip install --upgrade --upgrade-strategy only-if-needed -e .
-```
-
-Rerun Julia setup to refresh its GitHub dependencies and SurrogateModels checkout.
+After Python and Julia checks pass, the workflow attaches a wheel and source
+archive to the release. It does not publish to PyPI.
