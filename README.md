@@ -29,7 +29,7 @@ source .venv/bin/activate
 python -m pip install -e .
 sequenceai-chain --help
 sequenceai-link --help
-pytest -q
+pytest
 ```
 
 For Conda users, create and activate a Python 3.14 environment instead:
@@ -40,7 +40,7 @@ conda activate sequenceai
 python -m pip install -e .
 sequenceai-chain --help
 sequenceai-link --help
-pytest -q
+pytest
 ```
 
 The standard installation includes simulation, training, notebook, testing, and
@@ -87,6 +87,8 @@ python -m sequenceai.generative_surrogate --help
 ```
 
 See [Python generative workflows](docs/generative-surrogates.md) for examples.
+For unconditional diffusion on a fixed repeater chain with matching Julia/Lux
+and PyTorch implementations, see [chain diffusion](docs/chain-diffusion.md).
 The copied Julia training/evaluation scripts have been replaced by this Python
 workflow; Julia remains the backend and supports QuantumSavory data generation.
 

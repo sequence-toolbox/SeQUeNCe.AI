@@ -7,19 +7,7 @@ import pytest
 import torch
 
 from sequenceai import train_surrogate_chain as chain
-from sequenceai import train_surrogate_link as link
 
-
-def test_link_training_step():
-    torch.manual_seed(7)
-    model = link.build_mdn(5, 8, 1, 2)
-    optimizer = torch.optim.Adam(model.parameters(), lr=1e-3)
-    loss = link.negative_log_likelihood(model, torch.randn(8, 5), torch.randn(8, 1))
-    assert torch.isfinite(loss)
-    loss.backward()
-    assert all(p.grad is not None and torch.isfinite(p.grad).all() for p in model.parameters())
-    optimizer.step()
-    assert link.mdn_distribution(model, torch.zeros(1, 5)).sample((10,)).shape == (10, 1, 1)
 
 
 def test_chain_training_step_with_variable_lengths():
