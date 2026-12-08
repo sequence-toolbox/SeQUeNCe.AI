@@ -16,7 +16,7 @@ training dependencies belong here and do not become SeQUeNCe dependencies.
 
 | Workflow | Simulation | Training | Location |
 | --- | --- | --- | --- |
-| Python | SeQUeNCe | PyTorch link MDN and chain Transformer MDN | `sequenceai/` |
+| Python | SeQUeNCe | PyTorch chain Transformer MDN | `sequenceai/` |
 | Python API with Julia backend | QuantumSavory or exported SeQUeNCe data | GenerativeModelProtocols.py | `sequenceai/generative_surrogate.py` |
 
 ## Python quick start
@@ -28,7 +28,6 @@ python -m venv .venv
 source .venv/bin/activate
 python -m pip install -e .
 sequenceai-chain --help
-sequenceai-link --help
 pytest
 ```
 
@@ -39,7 +38,6 @@ conda create -n sequenceai python=3.14 pip
 conda activate sequenceai
 python -m pip install -e .
 sequenceai-chain --help
-sequenceai-link --help
 pytest
 ```
 
@@ -51,7 +49,6 @@ python -m sequenceai.main_chain --help
 python -m sequenceai.main_link --help
 python -m sequenceai.main_chain -lds 5000 5000 -st 12 -d chain/example
 python -m sequenceai.train_surrogate_chain train --input chain/training/h5 --output models/chain_transformer_mdn.pt
-python -m sequenceai.train_surrogate_link train --input link/training/h5 --output models/link_mdn.pt
 ```
 
 The example simulation produces one condition. Training needs multiple conditions
