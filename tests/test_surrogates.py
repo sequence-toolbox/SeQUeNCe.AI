@@ -16,7 +16,7 @@ def test_chain_training_step_with_variable_lengths():
     distances = torch.randn(2, 4, 1)
     mask = torch.tensor([[False, False, True, True], [False, False, False, False]])
     globals_ = torch.randn(2, len(chain.GLOBAL_FEATURE_NAMES))
-    distribution = chain.mdn_distribution(model, distances, mask, globals_)
+    distribution = model.distribution(distances, mask, globals_)
     loss = -distribution.log_prob(torch.randn(2, 2)).mean()
     assert torch.isfinite(loss)
     loss.backward()

@@ -98,3 +98,7 @@ are excluded.
 
 After Python and Julia checks pass, the workflow attaches a wheel and source
 archive to the release. It does not publish to PyPI.
+
+Chain training and tuning save both `.pt` checkpoints and self-contained `.onnx`
+samplers beside the training metadata. See [the ONNX demo](onnx_demo/README.md)
+for export and PyTorch/ONNX Runtime distribution comparisons.

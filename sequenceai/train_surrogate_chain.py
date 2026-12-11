@@ -21,6 +21,8 @@ import torch.nn as nn
 import torch.nn.functional as torch_functional
 from torch.utils.data import DataLoader, Dataset
 
+from sequenceai.chain_onnx import export_chain_onnx
+
 
 USER_OPTIONAL_PATH = "qnet/metadata/user_optional"
 TIME_PATH = "qnet/simulation_log/time"
@@ -330,17 +332,26 @@ class ChainTransformerMdn(nn.Module):
         nn.init.normal_(self.position_embedding, std=0.02)
 
     def forward(self, link_distances: torch.Tensor, link_padding_mask: torch.Tensor,
-                global_features: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
-        """Calculate mixture logits, means, and Cholesky factors.
+                global_features: torch.Tensor, uniform_noise: torch.Tensor | None = None,
+                gaussian_noise: torch.Tensor | None = None) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor] | torch.Tensor:
+        """Calculate mixture parameters, or delegate to sample() when noise is supplied.
+
+        The three-input training path takes standardized conditions. The five-input
+        sampling/export path takes raw conditions and explicit noise, like sample().
 
         Args:
             link_distances (torch.Tensor): Standardized distances with shape (batch, links, 1).
             link_padding_mask (torch.Tensor): True for padded link positions.
             global_features (torch.Tensor): Standardized homogeneous chain features.
+            uniform_noise (torch.Tensor | None): Uniform noise for physical-output sampling.
+            gaussian_noise (torch.Tensor | None): Gaussian noise for physical-output sampling.
 
         Returns:
-            tuple[torch.Tensor, torch.Tensor, torch.Tensor]: Mixture logits, means, and lower-triangular scales.
+            Mixture logits, means, and lower-triangular scales; or physical samples when noise is supplied.
         """
+        if uniform_noise is not None or gaussian_noise is not None:
+            return self.sample(link_distances, link_padding_mask, global_features,
+                               uniform_noise=uniform_noise, gaussian_noise=gaussian_noise)
         batch_size, link_count, _ = link_distances.shape                                                 # Read batch and sequence dimensions.
         if link_count > self.max_links:
             raise ValueError(f"received {link_count} links, but the model supports at most {self.max_links}")
@@ -366,23 +377,63 @@ class ChainTransformerMdn(nn.Module):
         return logits, means, scale_tril                                                                 # Return the MDN parameters.
 
 
-def mdn_distribution(model: ChainTransformerMdn, link_distances: torch.Tensor, link_padding_mask: torch.Tensor,
+    def configure_normalization(self, artifact: MdnArtifact):
+        """Attach inference statistics without changing existing checkpoint state keys."""
+        for name in ("distance_mean", "distance_std", "global_mean", "global_std", "target_mean", "target_std"):
+            value = torch.as_tensor(artifact[name], dtype=self.class_token.dtype, device=self.class_token.device)
+            self.register_buffer(name, value, persistent=False)
+        return self
+
+    def sample(self, link_distances: torch.Tensor, link_padding_mask: torch.Tensor,
+               global_features: torch.Tensor, sample_count: int = 1,
+               uniform_noise: torch.Tensor | None = None,
+               gaussian_noise: torch.Tensor | None = None) -> torch.Tensor:
+        """Generate physical time/fidelity pairs from raw chain conditions.
+
+        Call eval() for inference and configure_normalization() before sampling
+        (build_model_from_artifact does this automatically). Returns
+        (batch, samples, 2). Explicit uniform (batch, samples) and Gaussian
+        (batch, samples, 2) noise enable reproducible cross-runtime comparisons;
+        otherwise sample_count fresh samples are drawn per condition.
+        """
+        parameters = self((link_distances - self.distance_mean) / self.distance_std,
+                          link_padding_mask, (global_features - self.global_mean) / self.global_std)
+        return self.sample_from_parameters(parameters, sample_count, uniform_noise, gaussian_noise)
+
+    def sample_from_parameters(self, parameters: tuple[torch.Tensor, torch.Tensor, torch.Tensor],
+                               sample_count: int = 1, uniform_noise: torch.Tensor | None = None,
+                               gaussian_noise: torch.Tensor | None = None) -> torch.Tensor:
+        """Sample physical outputs, reusing cached mixture parameters when available."""
+        logits, means, scales = parameters
+        if (uniform_noise is None) != (gaussian_noise is None):
+            raise ValueError("provide both uniform_noise and gaussian_noise, or neither")
+        if uniform_noise is None:
+            if sample_count < 1:
+                raise ValueError("sample_count must be positive")
+            uniform_noise = torch.rand((logits.shape[0], sample_count), device=logits.device, dtype=logits.dtype)
+            gaussian_noise = torch.randn((logits.shape[0], sample_count, OUTPUT_DIM), device=logits.device, dtype=logits.dtype)
+        cumulative = torch.softmax(logits, dim=-1).cumsum(dim=-1)
+        indices = (uniform_noise.unsqueeze(-1) >= cumulative.unsqueeze(1)).sum(-1)
+        indices = indices.clamp(max=self.components - 1)
+        selected_means = torch.gather(means, 1, indices.unsqueeze(-1).expand(-1, -1, OUTPUT_DIM))
+        selected_scales = torch.gather(scales, 1, indices[..., None, None].expand(-1, -1, OUTPUT_DIM, OUTPUT_DIM))
+        values = selected_means + (selected_scales @ gaussian_noise.unsqueeze(-1)).squeeze(-1)
+        values = values * self.target_std + self.target_mean
+        return torch.stack((values[..., 0].exp(), values[..., 1].clamp(-80, 80).sigmoid()), dim=-1)
+
+
+    def distribution(self, link_distances: torch.Tensor, link_padding_mask: torch.Tensor,
                      global_features: torch.Tensor) -> torch_distributions.MixtureSameFamily:
-    """Create the conditional bivariate Gaussian mixture predicted by the model.
+        """Return the conditional mixture in standardized log-time/logit-fidelity space.
 
-    Args:
-        model (ChainTransformerMdn): Transformer-conditioned MDN.
-        link_distances (torch.Tensor): Standardized padded link distances.
-        link_padding_mask (torch.Tensor): True for padded link positions.
-        global_features (torch.Tensor): Standardized homogeneous features.
-
-    Returns:
-        torch_distributions.MixtureSameFamily: Predicted joint time-fidelity distribution.
-    """
-    logits, means, scale_tril = model(link_distances, link_padding_mask, global_features)
-    mixture = torch_distributions.Categorical(logits=logits)
-    components = torch_distributions.MultivariateNormal(loc=means, scale_tril=scale_tril)
-    return torch_distributions.MixtureSameFamily(mixture, components)
+        Inputs are standardized, as in the three-input forward() training path.
+        Use log_prob() on standardized transformed targets for likelihood training.
+        Use sample() to generate observations in physical units from raw inputs.
+        """
+        logits, means, scale_tril = self(link_distances, link_padding_mask, global_features)
+        mixture = torch_distributions.Categorical(logits=logits)
+        components = torch_distributions.MultivariateNormal(loc=means, scale_tril=scale_tril)
+        return torch_distributions.MixtureSameFamily(mixture, components)
 
 
 def negative_log_likelihood(model: ChainTransformerMdn, batch: RepeaterChainBatch) -> torch.Tensor:
@@ -396,7 +447,7 @@ def negative_log_likelihood(model: ChainTransformerMdn, batch: RepeaterChainBatc
         torch.Tensor: Scalar mean negative log likelihood.
     """
     link_distances, link_padding_mask, global_features, targets, target_mask = batch
-    distribution = mdn_distribution(model, link_distances, link_padding_mask, global_features)
+    distribution = model.distribution(link_distances, link_padding_mask, global_features)
     log_probabilities = distribution.log_prob(targets.transpose(0, 1)).transpose(0, 1)
     return -log_probabilities[target_mask].mean()
 
@@ -605,7 +656,7 @@ def train_model(training: list[RepeaterChainData], validation: list[RepeaterChai
 
 def save_model(model_path: Path, artifact: MdnArtifact, training: list[RepeaterChainData], validation: list[RepeaterChainData],
                metrics: dict[str, Any], args: argparse.Namespace):
-    """Save the model artifact and human-readable training metadata.
+    """Save both PyTorch and full-sampler ONNX artifacts and training metadata.
 
     Args:
         model_path (Path): Destination for the PyTorch model artifact.
@@ -617,8 +668,12 @@ def save_model(model_path: Path, artifact: MdnArtifact, training: list[RepeaterC
     """
     model_path.parent.mkdir(parents=True, exist_ok=True)
     torch.save(artifact, model_path)
+    model = build_model_from_artifact(artifact)
+    model.load_state_dict(artifact["state_dict"])
+    export_chain_onnx(artifact, model_path.with_suffix(".onnx"), model=model)
     metadata = {"model": "Globally conditioned Transformer full-covariance Mixture Density Network",
                 "model_path": str(model_path),
+                "onnx_path": str(model_path.with_suffix(".onnx")),
                 "conditioning_method": CONDITIONING_METHOD,
                 "link_feature": LINK_DISTANCES_NAME,
                 "global_feature_names": list(GLOBAL_FEATURE_NAMES),
@@ -709,12 +764,13 @@ def build_model_from_artifact(artifact: MdnArtifact) -> ChainTransformerMdn:
     if conditioning_method != CONDITIONING_METHOD:
         raise ValueError(f"model uses conditioning method {conditioning_method!r}; expected {CONDITIONING_METHOD!r}. "
                          "Retrain the model with the current code")
-    return ChainTransformerMdn(components=int(artifact["components"]), embedding_dim=int(artifact["embedding_dim"]),
+    model = ChainTransformerMdn(components=int(artifact["components"]), embedding_dim=int(artifact["embedding_dim"]),
                                transformer_layers=int(artifact["transformer_layers"]),
                                attention_heads=int(artifact["attention_heads"]),
                                feedforward_dim=int(artifact["feedforward_dim"]), dropout=float(artifact["dropout"]),
                                hidden_size=int(artifact["hidden_size"]), hidden_layers=int(artifact["hidden_layers"]),
                                max_links=int(artifact["max_links"]))
+    return model.configure_normalization(artifact)
 
 
 def validate_condition(artifact: MdnArtifact, config: dict[str, Any]) -> tuple[np.ndarray, np.ndarray]:
@@ -766,11 +822,8 @@ def build_condition_sampler(artifact: MdnArtifact, device: torch.device) -> Call
     distance_std = np.asarray(artifact["distance_std"], dtype=np.float32)
     global_mean = np.asarray(artifact["global_mean"], dtype=np.float32)
     global_std = np.asarray(artifact["global_std"], dtype=np.float32)
-    target_mean = np.asarray(artifact["target_mean"], dtype=np.float32)
-    target_std = np.asarray(artifact["target_std"], dtype=np.float32)
-
     @lru_cache(maxsize=1024)
-    def condition_distribution(distances: tuple[float, ...], globals_: tuple[float, ...]) -> torch_distributions.MixtureSameFamily:
+    def condition_distribution(distances: tuple[float, ...], globals_: tuple[float, ...]) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
         """Cache each condition's predicted distribution without retaining gradients."""
         link_distances = np.asarray(distances, dtype=np.float32)
         global_features = np.asarray(globals_, dtype=np.float32)
@@ -781,7 +834,7 @@ def build_condition_sampler(artifact: MdnArtifact, device: torch.device) -> Call
             distance_tensor = torch.from_numpy(standardized_distances[None, :, None]).to(device)
             padding_mask = torch.zeros((1, link_distances.size), dtype=torch.bool, device=device)
             global_tensor = torch.from_numpy(standardized_globals[None]).to(device)
-            return mdn_distribution(model, distance_tensor, padding_mask, global_tensor)
+            return model(distance_tensor, padding_mask, global_tensor)
 
     def sample(config: dict[str, Any], sample_count: int, seed: int) -> np.ndarray:
         """Generate fresh paired samples using a cached conditional distribution."""
@@ -789,10 +842,7 @@ def build_condition_sampler(artifact: MdnArtifact, device: torch.device) -> Call
         torch.manual_seed(seed)
         distribution = condition_distribution(tuple(link_distances.tolist()), tuple(global_features.tolist()))
         with torch.no_grad():
-            standardized_samples = distribution.sample((sample_count,))[:, 0].cpu().numpy()
-
-        transformed_samples = standardized_samples * target_std + target_mean
-        return inverse_transform_targets(transformed_samples)
+            return model.sample_from_parameters(distribution, sample_count)[0].cpu().numpy()
 
     return sample
 
@@ -856,6 +906,7 @@ def command_train(args: argparse.Namespace):
     print(f"Global features: {', '.join(GLOBAL_FEATURE_NAMES)}")
     print(f"Targets: {TIME_PATH}, {FIDELITY_PATH}")
     print(f"Wrote model: {model_path}")
+    print(f"Wrote ONNX model: {model_path.with_suffix('.onnx')}")
     print(f"Wrote metadata: {model_path.with_suffix('.json')}")
     print(f"Best epoch: {metrics['best_epoch']}")
     print(f"Best-model NLL: train={metrics['best_train_nll']:.6g}, validation={metrics['best_validation_nll']:.6g}")

@@ -117,7 +117,7 @@ STARTUP_SECONDS = 90.0
 SECONDS_PER_EPOCH = 5.0
 SHORT_CHAIN_MAX_NODES = 4
 RESULT_FIELDS = [
-    "name", "status", "timestamp", "train_seconds", "evaluate_seconds", "model_path",
+    "name", "status", "timestamp", "train_seconds", "evaluate_seconds", "model_path", "onnx_path",
     "epochs", "best_epoch", "epoch_ratio", "best_validation_nll", "best_train_nll",
     "final_learning_rate", "lr_reductions", "schedule_exhausted",
     "short_fidelity_ks", "short_logit_fidelity_std_ratio", "short_time_ks", "short_condition_count",
@@ -365,7 +365,11 @@ def run_trial(name: str, overrides: dict[str, Any], test_paths: list[Path], devi
     model_path = parse_written_model(log_path)
     if model_path is None or not model_path.exists():
         return {**row, "status": "failed", "note": f"no saved model found in {log_path}"}
+    onnx_path = model_path.with_suffix(".onnx")
+    if not onnx_path.exists():
+        return {**row, "status": "failed", "note": f"missing ONNX companion: {onnx_path}"}
     row["model_path"] = str(model_path)
+    row["onnx_path"] = str(onnx_path)
 
     metadata = read_training_metadata(model_path)
     metrics = metadata.get("metrics", {})
